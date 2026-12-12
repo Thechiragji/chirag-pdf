@@ -105,7 +105,21 @@ else if(tool==='split'){const doc=await PDFDocument.load(await files[0].arrayBuf
 else if(tool==='watermark')await runWatermark(files[0]);
 else if(tool==='rotate'){const doc=await PDFDocument.load(await files[0].arrayBuffer()),ang=Number($('angle').value);doc.getPages().forEach(p=>p.setRotation(PDFLib.degrees((p.getRotation().angle+ang)%360)));save(await doc.save(),'rotated.pdf')}
 else if(tool==='images'){const out=await PDFDocument.create();for(const f of files){const buf=await f.arrayBuffer(),img=/\.png$/i.test(f.name)?await out.embedPng(buf):await out.embedJpg(buf);let page;if($('imgsize').value==='a4'){page=out.addPage([595.28,841.89]);const s=Math.min(page.getWidth()/img.width,page.getHeight()/img.height),w=img.width*s,h=img.height*s;page.drawImage(img,{x:(page.getWidth()-w)/2,y:(page.getHeight()-h)/2,width:w,height:h})}else{page=out.addPage([img.width,img.height]);page.drawImage(img,{x:0,y:0,width:img.width,height:img.height})}}save(await out.save(),'images.pdf')}
-else if(tool==='pdfimages'){const pdf=await pdfjsLib.getDocument({isEvalSupported:false,data:await files[0].arrayBuffer()}).promise,fmt=$('fmt').value;for(let n=1;n<=pdf.numPages;n++){const p=await pdf.getPage(n),v=p.getViewport({scale:2}),canvas=document.createElement('canvas');canvas.width=v.width;canvas.height=v.height;await p.render({canvasContext:canvas.getContext('2d'),viewport:v}).promise;const blob=await new Promise(res=>canvas.toBlob(res,fmt==='jpeg'?'image/jpeg':'image/png'));save(await blob.arrayBuffer(),'page-'+n+'.'+fmt,blob.type);canvas.width=canvas.height=0}}
+else if(tool==='pdfimages'){
+const fmt=$('fmt').value,task=pdfjsLib.getDocument({isEvalSupported:false,data:await files[0].arrayBuffer()});
+try{const pdf=await task.promise;for(let n=1;n<=pdf.numPages;n++){
+$('status').textContent='Exporting page '+n+' / '+pdf.numPages+'…';
+const p=await pdf.getPage(n),canvas=document.createElement('canvas');
+try{const base=p.getViewport({scale:1}),scale=Math.min(2,4096/Math.max(base.width,base.height),Math.sqrt(12000000/(base.width*base.height)));
+if(!Number.isFinite(scale)||scale<=0)throw Error('Invalid page dimensions.');
+const v=p.getViewport({scale});canvas.width=Math.max(1,Math.floor(v.width));canvas.height=Math.max(1,Math.floor(v.height));
+const ctx=canvas.getContext('2d');if(!ctx)throw Error('Could not allocate image canvas.');
+await p.render({canvasContext:ctx,viewport:v}).promise;
+const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not encode page '+n+'.')),fmt==='jpeg'?'image/jpeg':'image/png'));
+save(await blob.arrayBuffer(),'page-'+n+'.'+fmt,blob.type);
+}finally{canvas.width=canvas.height=0;p.cleanup();}
+}}finally{try{await task.destroy()}catch(e){console.warn('PDF cleanup failed',e)}}
+}
 $('status').textContent='Done! Your download'+(tool==='pdfimages'?'s are':' is')+' ready.'}catch(e){$('status').textContent='Error: '+e.message}finally{watermarkBusy=false;locked.forEach(el=>el.disabled=false);btn.disabled=!files.length}};
 updateUI();
 </script></body></html>

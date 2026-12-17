@@ -42,7 +42,11 @@ function renderOrganizerCards(){const host=$('pageEditor');if(!host)return;host.
 function moveOrganizerPage(pos,delta){if(watermarkBusy)return;const target=pos+delta;if(target<0||target>=organizerOrder.length)return;[organizerOrder[pos],organizerOrder[target]]=[organizerOrder[target],organizerOrder[pos]];renderOrganizerCards()}
 function removeOrganizerPage(pos){if(watermarkBusy)return;if(organizerOrder.length<=1){$('status').textContent='A PDF must contain at least one page.';return}organizerOrder.splice(pos,1);renderOrganizerCards();$('status').textContent='Page removed from output. Original file is unchanged.'}
 function removeFile(i){if(watermarkBusy)return;files.splice(i,1);if(tool==='organize')resetOrganizer();renderFiles()}function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function save(bytes,name,type='application/pdf'){const blob=new Blob([bytes],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function save(bytes,name,type='application/pdf'){
+  const blob=new Blob([bytes],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  try{a.href=url;a.download=name;a.style.display='none';document.body.appendChild(a);a.click();}
+  finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+}
 function watermarkPageIndices(value,total){
   if(!value.trim())return Array.from({length:total},(_,i)=>i);
   const pages=new Set();

@@ -14,7 +14,7 @@ function updateUI(){const c=configs[tool];$('hint').textContent=c.hint;$('picker
 <label>Opacity (%) <input id="wmOpacity" type="number" min="5" max="100" step="1" value="25" required></label>
 <label>Font size (pt) <input id="wmSize" type="number" min="8" max="144" step="1" value="48" required></label>
 <label>Angle (°) <input id="wmAngle" type="number" min="-180" max="180" step="1" value="35" required></label>
-<label class="watermark-wide">Pages <input id="wmPages" type="text" placeholder="All pages" aria-describedby="wmHelp"></label>
+<label class="watermark-wide">Pages (blank = all, odd, even or 1-3,5) <input id="wmPages" type="text" placeholder="All pages" aria-describedby="wmHelp"></label>
 <p class="watermark-wide watermark-help" id="wmHelp">Leave pages empty for all pages, or enter a list like 1-3,5. Large text is scaled down to fit smaller pages.</p>
 </fieldset>`;if(tool==='compress')$('opts').innerHTML='<p class="organizer-help">Optimizes PDF structure without reducing image quality. Already optimized files may not shrink. Rewriting can invalidate digital signatures.</p>';if(tool==='split')$('opts').innerHTML='<label>Pages (e.g. 1-3,5): <input id="ranges" value="1-1" placeholder="1-3,5"></label>';if(tool==='rotate')$('opts').innerHTML='<label>Rotation: <select id="angle"><option value="90">90° clockwise</option><option value="180">180°</option><option value="270">270° clockwise</option></select></label>';if(tool==='pdfimages')$('opts').innerHTML='<label>Image format: <select id="fmt"><option value="png">PNG</option><option value="jpeg">JPEG</option></select></label>';if(tool==='images')$('opts').innerHTML='<label>Page size: <select id="imgsize"><option value="fit">Fit image</option><option value="a4">A4</option></select></label>';if(tool==='organize')$('opts').innerHTML='<div id="pageEditor"><p class="organizer-help">Choose a PDF to load page previews.</p></div>';renderFiles()}
 $('browse').onclick=()=> {if(!watermarkBusy)$('picker').click()};$('drop').onclick=e=>{if(watermarkBusy||e.target.closest('button'))return;$('picker').click()};$('picker').onchange=e=>addFiles(e.target.files);$('drop').ondragover=e=>{e.preventDefault();$('drop').style.borderColor='#7897ff'};$('drop').ondragleave=()=> $('drop').style.borderColor='';$('drop').ondrop=e=>{e.preventDefault();$('drop').style.borderColor='';addFiles(e.dataTransfer.files)};$('clear').onclick=()=>{if(watermarkBusy)return;uploadToken++;files=[];$('picker').value='';resetOrganizer();renderFiles();$('status').textContent=''};
@@ -49,6 +49,12 @@ function save(bytes,name,type='application/pdf'){
   finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 }
 function watermarkPageIndices(value,total){
+  const choice=value.trim().toLowerCase();
+  if(choice==='odd'||choice==='even'){
+    const first=choice==='odd'?0:1;
+    if(total<=first)throw Error('No '+choice+' pages in this PDF.');
+    return Array.from({length:Math.ceil((total-first)/2)},(_,i)=>first+2*i);
+  }
   if(!value.trim())return Array.from({length:total},(_,i)=>i);
   const pages=new Set();
   for(const part of value.split(',')){

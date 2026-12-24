@@ -120,10 +120,10 @@ async function runCompression(file){
   const compressed=await doc.save({useObjectStreams:true,addDefaultPage:false});
   const improved=compressed.byteLength<original.byteLength;
   const output=improved?compressed:original;
-  save(output,(file.name.replace(/\.pdf$/i,'')||'document')+'-compressed.pdf');
+  if(improved) save(output,(file.name.replace(/\.pdf$/i,'')||'document')+'-compressed.pdf');
   const kb=n=>(n/1024).toFixed(1)+' KB';
   const percent=((1-output.byteLength/original.byteLength)*100).toFixed(1);
-  return improved?'Done! '+kb(original.byteLength)+' → '+kb(output.byteLength)+' ('+percent+'% smaller).':'No size reduction possible with lossless compression. Original downloaded ('+kb(original.byteLength)+').';
+  return improved?'Done! '+kb(original.byteLength)+' → '+kb(output.byteLength)+' ('+percent+'% smaller).':'This method did not reduce the file size. No download started. Original unchanged ('+kb(original.byteLength)+').';
 }
 $('run').onclick=async()=>{if(!files.length||watermarkBusy)return;if(tool==='organize'&&(!organizerDoc||!organizerOrder.length||organizerOrder.some(page=>!organizerPreviews[page]))){$('status').textContent='Wait for all PDF page previews to load.';return;}const btn=$('run');uploadToken++;watermarkBusy=true;btn.disabled=true;const locked=[...document.querySelectorAll('.tool,#browse,#picker,#clear,#files button,#opts input,#opts select,#opts button')].filter(el=>!el.disabled);locked.forEach(el=>el.disabled=true);$('status').textContent='Processing…';try{const {PDFDocument}=PDFLib;if(tool==='merge'){const out=await PDFDocument.create();for(const f of files){const doc=await PDFDocument.load(await f.arrayBuffer());const pages=await out.copyPages(doc,doc.getPageIndices());pages.forEach(p=>out.addPage(p))}save(await out.save(),'merged.pdf')}
 else if(tool==='organize'){if(!organizerOrder.length)throw Error('Keep at least one page in the PDF.');const doc=await PDFDocument.load(await files[0].arrayBuffer()),out=await PDFDocument.create(),pages=await out.copyPages(doc,organizerOrder);pages.forEach(p=>out.addPage(p));save(await out.save(),'organized.pdf')}

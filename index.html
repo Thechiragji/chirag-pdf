@@ -139,7 +139,7 @@ $('status').textContent='Exporting page '+n+' / '+pdf.numPages+'…';
 const p=await pdf.getPage(n),canvas=document.createElement('canvas');
 try{const base=p.getViewport({scale:1}),scale=Math.min(2,4096/Math.max(base.width,base.height),Math.sqrt(12000000/(base.width*base.height)));
 if(!Number.isFinite(scale)||scale<=0)throw Error('Invalid page dimensions.');
-const v=p.getViewport({scale});canvas.width=Math.max(1,Math.floor(v.width));canvas.height=Math.max(1,Math.floor(v.height));
+const v=p.getViewport({scale});if(![v.width,v.height].every(d=>Number.isFinite(d)&&d>0&&d<=4096.000001))throw Error('Invalid or oversized dimensions on page '+n+'.');canvas.width=Math.max(1,Math.floor(v.width));canvas.height=Math.max(1,Math.floor(v.height));
 const ctx=canvas.getContext('2d');if(!ctx)throw Error('Could not allocate image canvas.');
 await p.render({canvasContext:ctx,viewport:v}).promise;
 const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Could not encode page '+n+'.')),fmt==='jpeg'?'image/jpeg':'image/png',quality));
